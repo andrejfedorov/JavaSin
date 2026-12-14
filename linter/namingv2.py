@@ -34,7 +34,6 @@ def check_method_naming(lines, errors):
     """Имя метода — lowerCamelCase."""
     pattern = r'\b(?:public|private|protected|static|final|abstract|synchronized|native|default|\s)*[A-Za-z_]\w*\s+([a-zA-Z_]\w*)\s*\('
     for n, pos, name in _decls(lines, pattern):
-        # ИЗМЕНЕНО: пропускаем вызовы конструкторов (new Demo() )
         before = lines[n-1][:pos].rstrip()
         if before.endswith('new'):
             continue
@@ -85,6 +84,9 @@ def check_param_naming(lines, errors):
                         name_match = re.search(r'([a-zA-Z_]\w*)\s*(?:\[\])?\s*$', param)
                         if name_match:
                             name = name_match.group(1)
+                            if re.fullmatch(r'X+', name):
+                                current_start = i + 1
+                                continue
                             pos = start_pos + current_start + name_match.start(1)
                             if not re.fullmatch(r'[a-z][a-zA-Z0-9]*', name):
                                 errors.append((n, pos, repr(name), "имя параметра должно быть в lowerCamelCase"))
@@ -96,9 +98,7 @@ def check_generic_naming(lines, errors):
     for n, line in enumerate(lines, 1):
         for m in re.finditer(r'<([^<>]*)>', line):
             before = line[:m.start()].rstrip()
-            # Объявление, если перед '<' стоит class/interface/enum/record + имя
             is_class_decl = re.search(r'\b(?:class|interface|enum|record)\s+[A-Za-z_]\w*$', before) is not None
-            # Или если перед '<' стоит имя метода, а после '>' идёт '('
             after = line[m.end():]
             is_method_decl = (
                 re.search(r'\b[A-Za-z_]\w*\s*$', before) is not None

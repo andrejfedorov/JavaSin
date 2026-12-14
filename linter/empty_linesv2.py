@@ -26,7 +26,6 @@ def check_empty_line_after_brace(lines, errors):
         indent_next = len(nxt) - len(nxt.lstrip())
         if indent_next != indent_close:
             continue
-        # ИЗМЕНЕНО: метод того же уровня обрабатывает check_empty_line_between_methods
         if nxt.lstrip().startswith(method_start) and '(' in nxt:
             continue
         errors.append((n + 1, len(line) - 1, "'}'", "после '}' должна быть пустая строка"))
@@ -45,7 +44,6 @@ def check_empty_line_before_class(lines, errors):
         prev = lines[n - 1].rstrip()
         if prev.strip() == "":
             continue
-        # ИЗМЕНЕНО: не требуем пустую строку, если класс сразу после '{'
         if prev.endswith('{'):
             continue
         errors.append((n + 1, 0, "class", "перед объявлением класса должна быть пустая строка"))
@@ -74,7 +72,6 @@ def check_empty_line_between_methods(lines, errors):
         cur = lines[n].rstrip()
         if not (cur.lstrip().startswith(method_start) and '(' in cur):
             continue
-        # ИЗМЕНЕНО: учитываем отступ — метод и '}' должны быть на одном уровне
         indent_method = len(cur) - len(cur.lstrip())
         count = 0
         j = n - 1
