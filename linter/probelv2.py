@@ -59,7 +59,7 @@ def check_single_operator_spacing(lines, errors):
                 continue
             left = line[i - 1] if i > 0 else ' '
             right = line[i + 1] if i + 1 < len(line) else ' '
-            if c == '=' and (left in '=!<>+' or right == '='):
+            if c == '=' and (left in '=!<>+-*/%' or right == '='):
                 continue
             if c == '+' and (left == '+' or right in '+='):
                 continue

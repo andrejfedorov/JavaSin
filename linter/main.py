@@ -1,21 +1,23 @@
-from probelv2 import (
+import sys
+
+from .probelv2 import (
     check_semicolon_before, check_comma_after, check_comma_before,
     check_trailing_whitespace, check_double_operator_spacing,
     check_single_operator_spacing, check_brace_spacing,
     check_keyword_paren_spacing, check_no_space_in_parens,
     check_tab_usage, check_ternary_spacing, check_semicolon_after_in_for
 )
-from empty_linesv2 import (
+from .empty_linesv2 import (
     check_empty_lines, check_empty_line_after_brace,
     check_empty_line_before_class, check_no_empty_line_after_open_brace,
     check_no_empty_line_before_close_brace, check_empty_line_between_methods
 )
-from namingv2 import (
+from .namingv2 import (
     check_class_naming, check_interface_naming, check_enum_naming,
     check_method_naming, check_variable_naming, check_constant_naming,
     check_param_naming, check_generic_naming,
 )
-from maskingv2 import read_and_mask
+from .maskingv2 import read_and_mask
 
 
 def find_symbol(filename):
@@ -58,7 +60,8 @@ def find_symbol(filename):
 
 
 if __name__ == "__main__":
-    errors = find_symbol("Main.java")
+    filename = sys.argv[1] if len(sys.argv) > 1 else "examples/Main.java"
+    errors = find_symbol(filename)
     errors.sort(key=lambda x: x[0])
     for line_num, pos, sym, dis in errors:
         print(f"Строка {line_num}, Позиция {pos}: {sym}, {dis}")

@@ -19,9 +19,18 @@ def mask_line(line, in_block_comment=False, in_text_block=False):
                 result.append('X'); i += 1
         else:
             if line[i:i+3] == '"""':
-                result.append('X'); result.append('X'); result.append('X')
-                i += 3
-                in_text_block = True
+    # ищем закрывающие """ в этой же строке после открывающих
+                close = line.find('"""', i + 3)
+                if close != -1:
+        # полноценный text block в одной строке — маскируем всё
+                    while i <= close + 2:
+                        result.append('X')
+                        i += 1
+        # in_text_block не трогаем — блок закрыт в этой же строке
+                else:
+        # неверное начало: маскируем три кавычки, но НЕ входим в text block
+                    result.append('X'); result.append('X'); result.append('X')
+                    i += 3
             elif line[i] == '"':
                 result.append('X'); i += 1
                 while i < len(line) and line[i] != '"':

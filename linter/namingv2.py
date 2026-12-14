@@ -34,6 +34,10 @@ def check_method_naming(lines, errors):
     """Имя метода — lowerCamelCase."""
     pattern = r'\b(?:public|private|protected|static|final|abstract|synchronized|native|default|\s)*[A-Za-z_]\w*\s+([a-zA-Z_]\w*)\s*\('
     for n, pos, name in _decls(lines, pattern):
+        # ИЗМЕНЕНО: пропускаем вызовы конструкторов (new Demo() )
+        before = lines[n-1][:pos].rstrip()
+        if before.endswith('new'):
+            continue
         if not re.fullmatch(r'[a-z][a-zA-Z0-9]*', name):
             errors.append((n, pos, repr(name), "имя метода должно быть в lowerCamelCase"))
 
@@ -64,16 +68,46 @@ def check_constant_naming(lines, errors):
 
 def check_param_naming(lines, errors):
     """Имя параметра — lowerCamelCase."""
-    pattern = r'\(\s*[A-Za-z_]\w*(?:<[^>]*>)?(?:\[\])*\s+([a-zA-Z_]\w*)'
-    for n, pos, name in _decls(lines, pattern):
-        if not re.fullmatch(r'[a-z][a-zA-Z0-9]*', name):
-            errors.append((n, pos, repr(name), "имя параметра должно быть в lowerCamelCase"))
+    for n, line in enumerate(lines, 1):
+        for m in re.finditer(r'\((.*?)\)', line):
+            params_str = m.group(1)
+            start_pos = m.start(1)
+            depth = 0
+            current_start = 0
+            for i, ch in enumerate(params_str + ','):
+                if ch == '<':
+                    depth += 1
+                elif ch == '>':
+                    depth -= 1
+                elif ch == ',' and depth == 0:
+                    param = params_str[current_start:i].strip()
+                    if param:
+                        name_match = re.search(r'([a-zA-Z_]\w*)\s*(?:\[\])?\s*$', param)
+                        if name_match:
+                            name = name_match.group(1)
+                            pos = start_pos + current_start + name_match.start(1)
+                            if not re.fullmatch(r'[a-z][a-zA-Z0-9]*', name):
+                                errors.append((n, pos, repr(name), "имя параметра должно быть в lowerCamelCase"))
+                    current_start = i + 1
 
 
 def check_generic_naming(lines, errors):
-    """Имя generic-параметра — одна заглавная буква."""
+    """Имя generic-параметра — одна заглавная буква (только в объявлениях)."""
     for n, line in enumerate(lines, 1):
         for m in re.finditer(r'<([^<>]*)>', line):
+            before = line[:m.start()].rstrip()
+            # Объявление, если перед '<' стоит class/interface/enum/record + имя
+            is_class_decl = re.search(r'\b(?:class|interface|enum|record)\s+[A-Za-z_]\w*$', before) is not None
+            # Или если перед '<' стоит имя метода, а после '>' идёт '('
+            after = line[m.end():]
+            is_method_decl = (
+                re.search(r'\b[A-Za-z_]\w*\s*$', before) is not None
+                and after.lstrip().startswith('(')
+            )
+            
+            if not (is_class_decl or is_method_decl):
+                continue
+                
             inner = m.group(1)
             start = m.start(1)
             for gm in re.finditer(r'[A-Za-z_]\w*', inner):
