@@ -17,11 +17,14 @@ from .namingv2 import (
     check_method_naming, check_variable_naming, check_constant_naming,
     check_param_naming, check_generic_naming,
 )
+from .complexityv2 import check_complexity
 from .maskingv2 import read_and_mask
+from .directivesv2 import read_and_ignore
 
 
 def find_symbol(filename):
-    lines = read_and_mask(filename)
+    lines_ignore = read_and_ignore(filename)
+    lines = read_and_mask(lines_ignore)
     errors = []
 
     # пробелы
@@ -55,6 +58,9 @@ def find_symbol(filename):
     check_constant_naming(lines, errors)
     check_param_naming(lines, errors)
     check_generic_naming(lines, errors)
+
+
+    check_complexity(lines, errors)
 
     return errors
 

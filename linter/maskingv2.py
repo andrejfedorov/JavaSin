@@ -3,14 +3,7 @@ def mask_line(line, in_block_comment=False, in_text_block=False):
     result = []
     i = 0
     while i < len(line):
-        if in_text_block:
-            if line[i:i+3] == '"""' and not _is_escaped(line, i):
-                result.append('X'); result.append('X'); result.append('X')
-                i += 3
-                in_text_block = False
-            else:
-                result.append('X'); i += 1
-        elif in_block_comment:
+        if in_block_comment:
             if line[i:i+2] == '*/':
                 result.append('X'); result.append('X')
                 i += 2
@@ -55,23 +48,14 @@ def mask_line(line, in_block_comment=False, in_text_block=False):
     return ''.join(result), in_block_comment, in_text_block
 
 
-def _is_escaped(line, pos):
-    n = 0
-    j = pos - 1
-    while j >= 0 and line[j] == '\\':
-        n += 1
-        j -= 1
-    return n % 2 == 1
 
 
-def read_and_mask(filename):
-    """Читает файл, срезает \\r\\n, маскирует каждую строку. Возвращает список строк."""
-    with open(filename, 'r', encoding='utf-8') as f:
-        raw = f.readlines()
+def read_and_mask(lines):
+    """Маскирует каждую строку списка. Возвращает список строк."""
     in_block_comment = False
     in_text_block = False
     masked = []
-    for line in raw:
+    for line in lines:
         clean = line.rstrip('\r\n')
         m, in_block_comment, in_text_block = mask_line(clean, in_block_comment, in_text_block)
         masked.append(m)
